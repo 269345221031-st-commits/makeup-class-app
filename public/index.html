@@ -1,0 +1,1035 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ระบบสอนชดเชย</title>
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <style>
+    :root {
+      --navy: #0F1E3D;
+      --navy-soft: #1B325F;
+      --gold: #D4AF37;
+      --gold-soft: #FBF6E6;
+      --gold-border: #EAD691;
+      --bg: #F8FAFC;
+      --surface: #FFFFFF;
+      --border: #E2E8F0;
+      --text: #0F172A;
+      --muted: #64748B;
+      --danger: #DC2626;
+      --warning: #B45309;
+    }
+    * { box-sizing: border-box; font-family: 'Sarabun', sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+    /* ===== หน้า Login (มินิมอล) ===== */
+    #login-screen {
+      display: flex; justify-content: center; align-items: center;
+      min-height: 100vh; background: var(--navy); padding: 20px;
+    }
+    .login-box {
+      background: var(--surface); width: 100%; max-width: 380px; padding: 40px 32px;
+      border-radius: 14px; border-top: 4px solid var(--gold); text-align: center;
+    }
+    .login-box h2 { margin: 0 0 6px; color: var(--navy); font-size: 1.5rem; font-weight: 700; }
+    .login-box p.sub { margin: 0 0 24px; color: var(--muted); font-size: 0.9rem; }
+    .login-box .form-group { text-align: left; margin-bottom: 14px; }
+    .login-error { color: var(--danger); font-size: 0.88rem; margin-bottom: 12px; display: none; }
+    .btn-login {
+      width: 100%; background: var(--navy); color: var(--gold); border: none;
+      padding: 12px; border-radius: 8px; font-size: 0.98rem; font-weight: 600; cursor: pointer;
+    }
+    .btn-login:hover { background: var(--navy-soft); }
+    .quick-fill-group { display: flex; gap: 8px; margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--border); }
+    .btn-quick {
+      flex: 1; padding: 8px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--navy); font-size: 0.84rem; font-weight: 500; cursor: pointer;
+    }
+    .btn-quick:hover { background: var(--gold-soft); border-color: var(--gold-border); }
+
+    /* ===== โครงหน้าหลัก (มินิมอล) ===== */
+    #app-screen { display: none; min-height: 100vh; }
+    .sidebar {
+      width: 245px; background: var(--navy); color: white;
+      display: flex; flex-direction: column; padding: 24px 0; flex-shrink: 0;
+    }
+    .brand { padding: 0 22px 18px; border-bottom: 1px solid rgba(255,255,255,0.08); }
+    .brand h2 { margin: 0; color: var(--gold); font-size: 1.2rem; font-weight: 700; letter-spacing: 0.3px; }
+    .user-badge {
+      margin: 16px 22px 8px; padding: 10px 12px; background: rgba(255,255,255,0.05);
+      border-radius: 8px; font-size: 0.84rem;
+    }
+    .user-badge strong { color: var(--gold); display: block; font-weight: 600; }
+    .user-badge span { color: #CBD5E1; font-size: 0.8rem; }
+    .menu-label { padding: 16px 22px 6px; font-size: 0.72rem; color: rgba(212,175,55,0.8); text-transform: uppercase; letter-spacing: 1px; }
+    .menu a {
+      display: block; padding: 10px 22px; color: #E2E8F0; text-decoration: none;
+      font-size: 0.94rem; transition: 0.15s; border-left: 3px solid transparent; cursor: pointer;
+    }
+    .menu a:hover { color: var(--gold); background: rgba(255,255,255,0.04); }
+    .menu a.active { background: rgba(212,175,55,0.12); color: var(--gold); border-left-color: var(--gold); font-weight: 600; }
+    .btn-logout {
+      margin: auto 22px 0; padding: 9px; background: transparent; color: #CBD5E1;
+      border: 1px solid rgba(255,255,255,0.2); border-radius: 8px; cursor: pointer; font-size: 0.88rem;
+    }
+    .btn-logout:hover { background: rgba(220,38,38,0.15); color: #FCA5A5; border-color: #FCA5A5; }
+
+    /* Main Content */
+    .main { flex: 1; padding: 32px 36px; overflow-x: auto; max-width: 1200px; }
+    .header {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+      margin-bottom: 24px; padding-bottom: 16px; border-bottom: 1px solid var(--border);
+    }
+    .header h1 { margin: 0; color: var(--navy); font-size: 1.45rem; font-weight: 700; }
+    .card {
+      background: var(--surface); padding: 24px; border-radius: 12px;
+      border: 1px solid var(--border); margin-bottom: 20px;
+    }
+    .card h3 { margin: 0 0 16px; font-size: 1.05rem; color: var(--navy); font-weight: 600; }
+    .page-section { display: none; }
+    .page-section.active { display: block; }
+
+    /* Buttons & Forms */
+    .btn {
+      background: var(--navy); color: var(--gold); border: none;
+      padding: 9px 18px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.92rem;
+    }
+    .btn:hover { background: var(--navy-soft); }
+    .btn-gold {
+      background: var(--gold); color: var(--navy); border: none;
+      padding: 9px 18px; border-radius: 8px; cursor: pointer; font-weight: 700; font-size: 0.92rem;
+    }
+    .btn-gold:hover { opacity: 0.9; }
+    .btn-outline {
+      background: var(--surface); color: var(--navy); border: 1px solid var(--border);
+      padding: 7px 14px; border-radius: 8px; cursor: pointer; font-weight: 500; font-size: 0.88rem;
+    }
+    .btn-outline.active { background: var(--navy); color: var(--gold); border-color: var(--navy); }
+    .btn-pdf {
+      background: var(--gold-soft); color: var(--navy); border: 1px solid var(--gold-border);
+      padding: 5px 10px; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 0.8rem; margin-right: 4px;
+    }
+    .btn-edit {
+      background: var(--bg); color: var(--navy); border: 1px solid var(--border);
+      padding: 5px 10px; border-radius: 6px; cursor: pointer; font-size: 0.8rem; margin-right: 4px;
+    }
+    .btn-del {
+      background: #FEF2F2; color: var(--danger); border: 1px solid #FECACA;
+      padding: 5px 10px; border-radius: 6px; cursor: pointer; font-size: 0.8rem;
+    }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 14px; margin-bottom: 16px; }
+    .form-group label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 5px; color: var(--muted); }
+    .form-group input, .form-group select {
+      width: 100%; padding: 9px 11px; border: 1px solid var(--border); border-radius: 8px;
+      font-size: 0.92rem; background: var(--surface); color: var(--text); outline: none;
+    }
+    .form-group input:focus, .form-group select:focus { border-color: var(--gold); }
+    .time-range { display: flex; align-items: center; gap: 6px; }
+
+    /* Tables (มินิมอล) */
+    table { width: 100%; border-collapse: collapse; }
+    th {
+      color: var(--muted); font-size: 0.82rem; font-weight: 600; text-transform: uppercase;
+      padding: 10px 12px; text-align: left; border-bottom: 2px solid var(--border); background: transparent;
+    }
+    td { padding: 13px 12px; border-bottom: 1px solid var(--border); font-size: 0.93rem; vertical-align: middle; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #F8FAFC; }
+    .empty-row { text-align: center; color: var(--muted); padding: 28px; }
+
+    /* ===== ตารางสอนอาจารย์รูปแบบใหม่: Minimal Agenda / Timeline ===== */
+    .week-nav { display: flex; align-items: center; gap: 6px; }
+    .legend { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; margin-bottom: 18px; font-size: 0.88rem; color: var(--muted); }
+    .legend strong { color: var(--navy); font-size: 0.95rem; margin-right: 6px; }
+    .legend-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
+
+    .agenda-list { display: flex; flex-direction: column; gap: 10px; }
+    .agenda-row {
+      display: flex; align-items: stretch; gap: 18px;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      padding: 14px 18px; transition: 0.15s;
+    }
+    .agenda-row.today { border-color: var(--gold); background: #FFFDF7; }
+    .agenda-date {
+      width: 110px; flex-shrink: 0; display: flex; flex-direction: column; justify-content: center;
+      border-right: 1px solid var(--border); padding-right: 14px;
+    }
+    .agenda-date .a-day { font-weight: 700; color: var(--navy); font-size: 0.98rem; }
+    .agenda-row.today .agenda-date .a-day { color: var(--warning); }
+    .agenda-date .a-num { font-size: 0.82rem; color: var(--muted); margin-top: 2px; }
+    .agenda-items { flex: 1; display: flex; flex-direction: column; gap: 8px; justify-content: center; }
+    .agenda-empty { color: #94A3B8; font-size: 0.88rem; }
+
+    .agenda-chip {
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+      padding: 10px 14px; border-radius: 8px; border-left: 3px solid var(--navy); background: #F8FAFC;
+    }
+    .agenda-chip.makeup { background: var(--gold-soft); border-left-color: var(--gold); }
+    .agenda-chip.cancelled { background: #F1F5F9; border-left-color: #94A3B8; opacity: 0.65; text-decoration: line-through; }
+    .chip-left { display: flex; align-items: center; gap: 14px; }
+    .chip-time { font-weight: 700; color: var(--navy); font-size: 0.9rem; min-width: 92px; }
+    .chip-title { font-weight: 600; color: var(--text); font-size: 0.93rem; }
+    .chip-meta { font-size: 0.82rem; color: var(--muted); }
+    .status-pill {
+      font-size: 0.75rem; font-weight: 600; padding: 3px 9px; border-radius: 99px;
+      background: #E2E8F0; color: var(--navy);
+    }
+    .agenda-chip.makeup .status-pill { background: var(--gold); color: var(--navy); }
+    .agenda-chip.cancelled .status-pill { background: #CBD5E1; color: #475569; }
+
+    /* ===== เทมเพลตกระดาษ PDF A4 ===== */
+    #pdf-template-wrapper { position: fixed; left: -9999px; top: 0; width: 794px; background: white; }
+    .official-doc {
+      width: 794px; min-height: 1100px; padding: 38px 46px; background: #fff; color: #000;
+      font-family: 'Sarabun', sans-serif; font-size: 13px; line-height: 1.55;
+    }
+    .official-doc .doc-title { text-align: center; font-size: 16px; font-weight: 700; margin: 0; }
+    .official-doc .doc-date { text-align: right; margin: 10px 0 6px; padding-right: 40px; }
+    .official-doc .dot-fill {
+      display: inline-block; border-bottom: 1px dotted #000; color: #0B3D91;
+      text-align: center; padding: 0 6px; min-width: 50px; line-height: 1.25; font-weight: 600;
+    }
+    .official-doc .chk { font-size: 14px; font-family: Arial, sans-serif; margin-right: 2px; }
+    .official-doc .indent { margin-left: 36px; }
+    .official-doc table.doc-table { width: 100%; border-collapse: collapse; margin: 8px 0 14px; font-size: 11px; }
+    .official-doc table.doc-table th,
+    .official-doc table.doc-table td {
+      border: 1px solid #000; padding: 4px; text-align: center; vertical-align: middle; color: #000; background: #fff; text-transform: none;
+    }
+    .official-doc table.doc-table td.val { color: #0B3D91; font-weight: 600; }
+    .official-doc .doc-sign-right { margin-left: 320px; margin-top: 10px; margin-bottom: 10px; text-align: center; }
+    .official-doc .doc-approve { margin-top: 14px; }
+    .official-doc .doc-note { margin-top: 12px; font-size: 11px; line-height: 1.5; }
+  </style>
+</head>
+<body>
+
+  <!-- ===== หน้า Login ===== -->
+  <div id="login-screen">
+    <div class="login-box">
+      <h2>ระบบสอนชดเชย</h2>
+      <p class="sub">กรุณาเข้าสู่ระบบเพื่อใช้งาน</p>
+      <div id="login-error" class="login-error">ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง</div>
+      <form onsubmit="handleLogin(event)">
+        <div class="form-group">
+          <label>ชื่อผู้ใช้งาน</label>
+          <input type="text" id="login-user" placeholder="admin1 หรือ teacher1" required>
+        </div>
+        <div class="form-group">
+          <label>รหัสผ่าน</label>
+          <input type="password" id="login-pass" placeholder="รหัสผ่าน" required>
+        </div>
+        <button type="submit" class="btn-login">เข้าสู่ระบบ</button>
+      </form>
+      <div class="quick-fill-group">
+        <button type="button" class="btn-quick" onclick="fillCredentials('admin1', '12345')">Admin</button>
+        <button type="button" class="btn-quick" onclick="fillCredentials('teacher1', '12345')">อาจารย์</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== หน้าแอปหลัก ===== -->
+  <div id="app-screen">
+    <aside class="sidebar">
+      <div class="brand"><h2>ระบบสอนชดเชย</h2></div>
+      <div class="user-badge">
+        <strong id="display-name">ผู้ใช้งาน</strong>
+        <span id="display-role">บทบาท</span>
+      </div>
+
+      <nav class="menu" id="menu-admin" style="display:none;">
+        <div class="menu-label">ผู้ดูแลระบบ</div>
+        <a data-page="subjects" onclick="showPage('subjects', this)">จัดการรายวิชา</a>
+        <a data-page="classrooms" onclick="showPage('classrooms', this)">จัดการห้องเรียน</a>
+        <a data-page="sections" onclick="showPage('sections', this)">จัดการกลุ่มเรียน (Sec.)</a>
+        <a data-page="admin-schedule" onclick="showPage('admin-schedule', this)">จัดตารางสอน</a>
+        <a data-page="reports" onclick="showPage('reports', this)">รายงานภาคการศึกษา</a>
+      </nav>
+
+      <nav class="menu" id="menu-teacher" style="display:none;">
+        <div class="menu-label">อาจารย์</div>
+        <a data-page="teacher-week" onclick="showPage('teacher-week', this)">ตารางสอนของฉัน</a>
+        <a data-page="teacher-requests" onclick="showPage('teacher-requests', this)">แบบฟอร์มขอสอนชดเชย</a>
+      </nav>
+
+      <button class="btn-logout" onclick="handleLogout()">ออกจากระบบ</button>
+    </aside>
+
+    <main class="main">
+      <!-- ADMIN: รายวิชา -->
+      <section id="page-subjects" class="page-section">
+        <div class="header"><h1>จัดการรายวิชา</h1></div>
+        <div class="card">
+          <h3 id="sub-form-title">เพิ่มรายวิชาใหม่</h3>
+          <form onsubmit="saveSubject(event)">
+            <input type="hidden" id="sub-id">
+            <div class="form-grid">
+              <div class="form-group"><label>รหัสวิชา</label><input type="text" id="sub-code" required></div>
+              <div class="form-group"><label>ชื่อวิชา</label><input type="text" id="sub-name" required></div>
+              <div class="form-group"><label>จำนวนชั่วโมง</label><input type="number" id="sub-hours" value="4" min="1" required></div>
+            </div>
+            <button type="submit" class="btn" id="sub-submit-btn">+ บันทึกรายวิชา</button>
+            <button type="button" class="btn-outline" id="sub-cancel-btn" style="display:none;" onclick="resetSubjectForm()">ยกเลิก</button>
+          </form>
+        </div>
+        <div class="card">
+          <table>
+            <thead><tr><th>รหัสวิชา</th><th>ชื่อวิชา</th><th>ชม. สอน</th><th>จัดการ</th></tr></thead>
+            <tbody id="subjects-table"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ADMIN: ห้องเรียน -->
+      <section id="page-classrooms" class="page-section">
+        <div class="header"><h1>จัดการห้องเรียน</h1></div>
+        <div class="card">
+          <h3 id="room-form-title">เพิ่มห้องเรียนใหม่</h3>
+          <form onsubmit="saveClassroom(event)">
+            <input type="hidden" id="room-id">
+            <div class="form-grid">
+              <div class="form-group"><label>เลขห้อง</label><input type="text" id="room-number" required></div>
+              <div class="form-group"><label>อาคาร</label><input type="text" id="room-building"></div>
+              <div class="form-group"><label>ความจุ (คน)</label><input type="number" id="room-capacity" value="40" min="1"></div>
+            </div>
+            <button type="submit" class="btn" id="room-submit-btn">+ บันทึกห้องเรียน</button>
+            <button type="button" class="btn-outline" id="room-cancel-btn" style="display:none;" onclick="resetClassroomForm()">ยกเลิก</button>
+          </form>
+        </div>
+        <div class="card">
+          <table>
+            <thead><tr><th>เลขห้อง</th><th>อาคาร</th><th>ความจุ</th><th>จัดการ</th></tr></thead>
+            <tbody id="classrooms-table"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ADMIN: Sec. -->
+      <section id="page-sections" class="page-section">
+        <div class="header"><h1>จัดการกลุ่มเรียน (Sec.)</h1></div>
+        <div class="card">
+          <h3 id="sec-form-title">เพิ่มกลุ่มเรียน (Sec.) ใหม่</h3>
+          <form onsubmit="saveSection(event)">
+            <input type="hidden" id="sec-id">
+            <div class="form-grid">
+              <div class="form-group"><label>รหัสกลุ่มเรียน (Sec.)</label><input type="text" id="sec-code" required></div>
+              <div class="form-group">
+                <label>ระดับการศึกษา</label>
+                <select id="sec-level">
+                  <option value="ปวช.">ปวช.</option><option value="ปวส.">ปวส.</option>
+                  <option value="ปริญญาตรี ภาคปกติ" selected>ปริญญาตรี ภาคปกติ</option>
+                  <option value="ปริญญาตรี ภาคสมทบ">ปริญญาตรี ภาคสมทบ</option>
+                </select>
+              </div>
+            </div>
+            <button type="submit" class="btn" id="sec-submit-btn">+ บันทึกกลุ่มเรียน</button>
+            <button type="button" class="btn-outline" id="sec-cancel-btn" style="display:none;" onclick="resetSectionForm()">ยกเลิก</button>
+          </form>
+        </div>
+        <div class="card">
+          <table>
+            <thead><tr><th>รหัสกลุ่มเรียน (Sec.)</th><th>ระดับการศึกษา</th><th>จัดการ</th></tr></thead>
+            <tbody id="sections-table"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ADMIN: จัดตารางสอน (ไม่มีเลือกชื่ออาจารย์ + มีปุ่มแก้ไข) -->
+      <section id="page-admin-schedule" class="page-section">
+        <div class="header"><h1>จัดตารางสอน</h1></div>
+        <div class="card">
+          <h3 id="adm-sch-form-title">เพิ่มคาบสอนประจำสัปดาห์</h3>
+          <form onsubmit="saveAdminSchedule(event)">
+            <input type="hidden" id="adm-sch-idx">
+            <div class="form-grid">
+              <div class="form-group">
+                <label>วัน</label>
+                <select id="adm-sch-day">
+                  <option value="1">จันทร์</option><option value="2">อังคาร</option><option value="3">พุธ</option>
+                  <option value="4">พฤหัสบดี</option><option value="5">ศุกร์</option><option value="6">เสาร์</option><option value="0">อาทิตย์</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>เวลาเริ่ม - สิ้นสุด</label>
+                <div class="time-range">
+                  <select id="adm-sch-start" class="time-select"></select>
+                  <span>–</span>
+                  <select id="adm-sch-end" class="time-select"></select>
+                </div>
+              </div>
+              <div class="form-group"><label>รายวิชา</label><select id="adm-sch-subject"></select></div>
+              <div class="form-group"><label>กลุ่มเรียน (Sec.)</label><select id="adm-sch-section"></select></div>
+              <div class="form-group"><label>ห้องเรียน</label><select id="adm-sch-room"></select></div>
+            </div>
+            <button type="submit" class="btn" id="adm-sch-submit-btn">+ บันทึกตารางสอน</button>
+            <button type="button" class="btn-outline" id="adm-sch-cancel-btn" style="display:none;" onclick="resetAdminScheduleForm()">ยกเลิก</button>
+          </form>
+        </div>
+        <div class="card">
+          <h3>รายการตารางสอนทั้งหมด</h3>
+          <table>
+            <thead><tr><th>วัน</th><th>เวลา</th><th>รายวิชา</th><th>กลุ่มเรียน (Sec.)</th><th>ห้องเรียน</th><th>จัดการ</th></tr></thead>
+            <tbody id="admin-schedule-table"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ADMIN: รายงาน -->
+      <section id="page-reports" class="page-section">
+        <div class="header"><h1>รายงานภาคการศึกษา</h1></div>
+        <div class="card">
+          <table>
+            <thead><tr><th>วันยื่น</th><th>ภาคการศึกษา</th><th>ประเภท / เรื่อง</th><th>รายการ (งดสอน → ชดเชย)</th></tr></thead>
+            <tbody id="reports-table"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- TEACHER: ตารางสอนแบบมินิมอล Agenda -->
+      <section id="page-teacher-week" class="page-section">
+        <div class="header">
+          <h1>ตารางสอนของฉัน</h1>
+          <div class="week-nav">
+            <button class="btn-outline" onclick="changeWeek(-1)">‹ ก่อนหน้า</button>
+            <button class="btn-outline active" onclick="changeWeek(0)">สัปดาห์นี้</button>
+            <button class="btn-outline" onclick="changeWeek(1)">ถัดไป ›</button>
+          </div>
+        </div>
+        <div class="legend">
+          <strong id="week-range-label">กำลังโหลด...</strong>
+          <span><span class="legend-dot" style="background:var(--navy);"></span>สอนปกติ</span>
+          <span><span class="legend-dot" style="background:var(--gold);"></span>สอนชดเชย</span>
+          <span><span class="legend-dot" style="background:#94A3B8;"></span>งดสอน (ขอชดเชยแล้ว)</span>
+        </div>
+        <div class="agenda-list" id="teacher-agenda-list"></div>
+      </section>
+
+      <!-- TEACHER: แบบฟอร์มขอสอนชดเชย -->
+      <section id="page-teacher-requests" class="page-section">
+        <div class="header">
+          <h1>แบบฟอร์มขอสอนชดเชย</h1>
+          <button class="btn-gold" onclick="openRequestForm()">+ สร้างใบคำขอ</button>
+        </div>
+
+        <div class="card" id="request-form-card" style="display:none;">
+          <h3 id="req-form-title">สร้างใบคำขอสอนชดเชย</h3>
+          <form onsubmit="saveMakeupRequest(event)">
+            <input type="hidden" id="req-id">
+            <div class="form-grid">
+              <div class="form-group"><label>ชื่อผู้ขอ</label><input type="text" id="req-teacher" value="อาจารย์ผู้สอน" required></div>
+              <div class="form-group"><label>สาขาวิชา</label><input type="text" id="req-major" value="ระบบสารสนเทศ" required></div>
+              <div class="form-group">
+                <label>ระดับการศึกษา</label>
+                <select id="req-level">
+                  <option value="ปวช.">ปวช.</option><option value="ปวส.">ปวส.</option>
+                  <option value="ปริญญาตรี ภาคปกติ" selected>ปริญญาตรี ภาคปกติ</option>
+                  <option value="ปริญญาตรี ภาคสมทบ">ปริญญาตรี ภาคสมทบ</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>ประเภทคำขอ</label>
+                <select id="req-type">
+                  <option value="makeup" selected>แลกชั่วโมงสอน/สอนชดเชย</option>
+                  <option value="sub">จัดสอนแทน</option>
+                  <option value="cancel">งดสอนเพราะมีเหตุจำเป็น</option>
+                </select>
+              </div>
+              <div class="form-group"><label>เรื่อง / เหตุผล</label><input type="text" id="req-reason" required></div>
+              <div class="form-group"><label>สถานที่</label><input type="text" id="req-location"></div>
+              <div class="form-group"><label>จำนวน (วัน)</label><input type="number" id="req-days" value="1" min="1"></div>
+              <div class="form-group">
+                <label>ภาคการศึกษา</label>
+                <select id="req-semester"><option>1/2569</option><option>2/2569</option><option>1/2570</option></select>
+              </div>
+              <div class="form-group"><label>รายวิชา</label><select id="req-subject"></select></div>
+              <div class="form-group"><label>ชั่วโมง (ชม.)</label><input type="number" id="req-hours" value="4" min="1"></div>
+              <div class="form-group"><label>กลุ่มเรียน (Sec.)</label><select id="req-section"></select></div>
+              <div class="form-group"><label>วันที่งดสอน (เดิม)</label><input type="date" id="req-orig-date" required></div>
+              <div class="form-group">
+                <label>เวลาเดิม</label>
+                <div class="time-range">
+                  <select id="req-orig-start" class="time-select"></select><span>–</span><select id="req-orig-end" class="time-select"></select>
+                </div>
+              </div>
+              <div class="form-group"><label>วันที่สอนชดเชย</label><input type="date" id="req-new-date" required></div>
+              <div class="form-group">
+                <label>เวลาที่สอนชดเชย</label>
+                <div class="time-range">
+                  <select id="req-new-start" class="time-select"></select><span>–</span><select id="req-new-end" class="time-select"></select>
+                </div>
+              </div>
+              <div class="form-group"><label>ห้องเรียนที่สอนชดเชย</label><select id="req-room"></select></div>
+            </div>
+            <button type="submit" class="btn">บันทึกใบคำขอ</button>
+            <button type="button" class="btn-outline" onclick="closeRequestForm()">ยกเลิก</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <table>
+            <thead><tr><th>วันยื่น</th><th>ประเภท / เรื่อง</th><th>รายการ (งดสอน → ชดเชย)</th><th>จัดการ</th></tr></thead>
+            <tbody id="teacher-requests-table"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ===== เทมเพลตกระดาษ A4 PDF ===== -->
+  <div id="pdf-template-wrapper">
+    <div id="official-pdf-doc" class="official-doc">
+      <div class="doc-title">เอกสารแลกชั่วโมงสอน/จัดสอนแทน/สอนชดเชย</div>
+      <div class="doc-date">
+        วันที่ <span class="dot-fill" id="pdf-sub-d" style="min-width:34px;">29</span>
+        เดือน <span class="dot-fill" id="pdf-sub-m" style="min-width:85px;">ธันวาคม</span>
+        พ.ศ. <span class="dot-fill" id="pdf-sub-y" style="min-width:50px;">2569</span>
+      </div>
+      <div>เรียน รองคณบดีด้านวิชาการและวิจัย คณะบริหารธุรกิจและเทคโนโลยีสารสนเทศ</div>
+      <div>
+        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;ข้าพเจ้า <span class="dot-fill" id="pdf-teacher" style="min-width:210px;">-</span> มีความประสงค์ขออนุญาต
+      </div>
+      <div>
+        ระดับ
+        <span class="chk" id="chk-lv-1">☐</span> ปวช.
+        <span class="chk" id="chk-lv-2">☐</span> ปวส.
+        <span class="chk" id="chk-lv-3">☐</span> ปริญญาตรี ภาคปกติ
+        <span class="chk" id="chk-lv-4">☐</span> ปริญญาตรี ภาคสมทบ
+      </div>
+      <div class="indent">
+        <span class="chk" id="chk-ty-sub">☐</span> จัดสอนแทนเนื่องจาก <span class="dot-fill" id="pdf-sub-reason" style="min-width:240px;">&nbsp;</span> ลาหยุดราชการจำนวน <span class="dot-fill" id="pdf-sub-days" style="min-width:35px;">&nbsp;</span> วัน
+      </div>
+      <div class="indent">
+        <span class="chk" id="chk-ty-makeup">☐</span> แลกชั่วโมงสอน/สอนชดเชย เนื่องจากไปราชการ/วันหยุด<br>
+        เรื่อง <span class="dot-fill" id="pdf-reason" style="min-width:340px;">&nbsp;</span> (แนบหลักฐาน)<br>
+        สถานที่ <span class="dot-fill" id="pdf-location" style="min-width:250px;">&nbsp;</span> จำนวน <span class="dot-fill" id="pdf-days" style="min-width:45px;">&nbsp;</span> วัน
+      </div>
+      <div class="indent">
+        <span class="chk" id="chk-ty-cancel">☐</span> เนื่องจากได้งดสอนเพราะมีเหตุจำเป็น ไม่สามารถแลกชั่วโมงสอนได้ตามที่กำหนด<br>
+        (ระบุเหตุจำเป็น) <span class="dot-fill" id="pdf-cancel-reason" style="min-width:340px;">&nbsp;</span>
+      </div>
+      <div style="margin-top:4px;">จึงเรียนมาเพื่อโปรดอนุญาต</div>
+      <div class="doc-sign-right">
+        ลงชื่อ <span class="dot-fill" style="min-width:140px;">&nbsp;</span> ผู้ขอ<br>
+        ( <span class="dot-fill" id="pdf-sign-teacher" style="min-width:150px;">-</span> )
+      </div>
+      <div>
+        รายละเอียด ระดับ
+        <span class="chk" id="chk-lv2-1">☐</span> ปวช.
+        <span class="chk" id="chk-lv2-2">☐</span> ปวส.
+        <span class="chk" id="chk-lv2-3">☐</span> ปริญญาตรี ภาคปกติ
+        <span class="chk" id="chk-lv2-4">☐</span> ปริญญาตรี ภาคสมทบ
+      </div>
+      <div style="margin-left:30px;">
+        วัน <span class="dot-fill" id="pdf-orig-dow" style="min-width:75px;">-</span>
+        ที่ <span class="dot-fill" id="pdf-orig-d" style="min-width:34px;">-</span>
+        เดือน <span class="dot-fill" id="pdf-orig-m" style="min-width:90px;">-</span>
+        พ.ศ. <span class="dot-fill" id="pdf-orig-y" style="min-width:50px;">-</span>
+      </div>
+      <table class="doc-table">
+        <thead>
+          <tr>
+            <th rowspan="2" style="width:11%;">Sec.</th><th rowspan="2" style="width:7%;">ห้องเรียน</th>
+            <th rowspan="2" style="width:11%;">เวลาสอน</th><th rowspan="2" style="width:5%;">ชม.</th>
+            <th rowspan="2" style="width:22%;">ชื่อวิชา</th><th colspan="2" style="width:14%;">ผู้สอนแทน/ชดเชย</th>
+            <th colspan="4" style="width:30%;">ผู้ขอแลกจะสอน</th>
+          </tr>
+          <tr><th>ชื่อ</th><th>ลายเซ็น</th><th>วัน/เดือน/ปี</th><th>เวลาสอน</th><th>ชม.</th><th>ห้อง</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="val" id="pdf-sec">-</td><td class="val" id="pdf-orig-room">-</td><td class="val" id="pdf-orig-time">-</td>
+            <td class="val" id="pdf-orig-hr">-</td><td class="val" id="pdf-subject">-</td><td>&nbsp;</td><td>&nbsp;</td>
+            <td class="val" id="pdf-new-date">-</td><td class="val" id="pdf-new-time">-</td><td class="val" id="pdf-new-hr">-</td><td class="val" id="pdf-new-room">-</td>
+          </tr>
+          <tr><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>
+          <tr><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>
+          <tr><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>
+        </tbody>
+      </table>
+      <div style="margin-left:30px;">
+        วัน <span class="dot-fill" style="min-width:90px;">&nbsp;</span> ที่ <span class="dot-fill" style="min-width:40px;">&nbsp;</span>
+        เดือน <span class="dot-fill" style="min-width:110px;">&nbsp;</span> พ.ศ. <span class="dot-fill" style="min-width:60px;">&nbsp;</span>
+      </div>
+      <table class="doc-table">
+        <thead>
+          <tr>
+            <th rowspan="2" style="width:11%;">Sec.</th><th rowspan="2" style="width:7%;">ห้องเรียน</th>
+            <th rowspan="2" style="width:11%;">เวลาสอน</th><th rowspan="2" style="width:5%;">ชม.</th>
+            <th rowspan="2" style="width:22%;">ชื่อวิชา</th><th colspan="2" style="width:14%;">ผู้สอนแทน/ชดเชย</th>
+            <th colspan="4" style="width:30%;">ผู้ขอแลกจะสอน</th>
+          </tr>
+          <tr><th>ชื่อ</th><th>ลายเซ็น</th><th>วัน/เดือน/ปี</th><th>เวลาสอน</th><th>ชม.</th><th>ห้อง</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>
+          <tr><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>
+          <tr><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>
+          <tr><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>
+        </tbody>
+      </table>
+      <div class="doc-approve">
+        <div>เห็นสมควรอนุญาต</div>
+        <div style="margin-top:6px;">
+          ลงชื่อ <span class="dot-fill" style="min-width:150px;">&nbsp;</span> หัวหน้าสาขาวิชา <span class="dot-fill" id="pdf-major" style="min-width:130px;">ระบบสารสนเทศ</span> ....... / ....... / .......
+        </div>
+        <div style="margin-top:10px;">
+          ลงชื่อ <span class="dot-fill" style="min-width:150px;">&nbsp;</span> รองคณบดี<br>
+          &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;( <span class="dot-fill" style="min-width:150px;">&nbsp;</span> ) &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ....... / ....... / .......
+        </div>
+      </div>
+      <div class="doc-note">
+        <strong>หมายเหตุ</strong><br>
+        1. การแลกชั่วโมงสอน/จัดสอนแทน/สอนชดเชย ต้องยื่นล่วงหน้าก่อนวันทำการสอน ห้ามทำการแลกชั่วโมงย้อนหลัง<br>
+        2. หากมีการแลกชั่วโมงสอน/จัดสอนแทน/สอนชดเชย ควรได้รับการอนุญาตก่อนวันทำการสอน<br>
+        3. กรณีมีการจัดสอนแทนต้องเป็นหัวหน้าสาขาวิชาเป็นผู้เขียนจัดสอนแทนเท่านั้น<br>
+        4. กรณีไปราชการ หรือวันหยุดนักขัตฤกษ์ ต้องยื่นเอกสารล่วงหน้า
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const TH_MONTHS = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+    const TH_MONTHS_FULL = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
+    const TH_DAYS = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์'];
+
+    let subjectsData = [], classroomsData = [], sectionsData = [];
+    let adminSchedules = JSON.parse(localStorage.getItem('adminSchedules') || '[]');
+    let makeupRequests = JSON.parse(localStorage.getItem('makeupRequests') || '[]');
+    let currentWeekOffset = 0;
+
+    function populateTimeDropdowns() {
+      let opts = '';
+      for (let h = 8; h <= 20; h++) {
+        const hh = String(h).padStart(2, '0');
+        opts += `<option value="${hh}:00">${hh}:00</option>`;
+        if (h < 20) opts += `<option value="${hh}:30">${hh}:30</option>`;
+      }
+      document.querySelectorAll('.time-select').forEach(sel => sel.innerHTML = opts);
+      document.getElementById('adm-sch-start').value = '09:00';
+      document.getElementById('adm-sch-end').value = '12:00';
+      document.getElementById('req-orig-start').value = '13:00';
+      document.getElementById('req-orig-end').value = '17:00';
+      document.getElementById('req-new-start').value = '08:00';
+      document.getElementById('req-new-end').value = '12:00';
+    }
+    populateTimeDropdowns();
+
+    function formatThaiShortDate(dateStr) {
+      if (!dateStr) return '-';
+      const d = new Date(dateStr + 'T00:00:00');
+      return `${d.getDate()} ${TH_MONTHS[d.getMonth()]} ${String(d.getFullYear() + 543).slice(-2)}`;
+    }
+    function toISODate(d) {
+      return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    }
+
+    function fillCredentials(u, p) {
+      document.getElementById('login-user').value = u;
+      document.getElementById('login-pass').value = p;
+      document.getElementById('login-error').style.display = 'none';
+    }
+    async function handleLogin(e) {
+      e.preventDefault();
+      const res = await fetch('/api/login', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: document.getElementById('login-user').value.trim(), password: document.getElementById('login-pass').value })
+      });
+      if (!res.ok) { document.getElementById('login-error').style.display = 'block'; return; }
+      const user = await res.json();
+      localStorage.setItem('currentUser', JSON.stringify(user));
+      applyUserSession(user);
+    }
+    function applyUserSession(user) {
+      document.getElementById('login-screen').style.display = 'none';
+      document.getElementById('app-screen').style.display = 'flex';
+      document.getElementById('display-name').innerText = user.fullName;
+      document.getElementById('display-role').innerText = `บัญชี: ${user.username}`;
+      if (user.role === 'admin') {
+        document.getElementById('menu-admin').style.display = 'block';
+        document.getElementById('menu-teacher').style.display = 'none';
+        showPage('subjects', document.querySelector('#menu-admin a'));
+      } else {
+        document.getElementById('menu-admin').style.display = 'none';
+        document.getElementById('menu-teacher').style.display = 'block';
+        showPage('teacher-week', document.querySelector('#menu-teacher a'));
+      }
+    }
+    function handleLogout() {
+      localStorage.removeItem('currentUser');
+      document.getElementById('app-screen').style.display = 'none';
+      document.getElementById('login-screen').style.display = 'flex';
+    }
+    const savedUser = localStorage.getItem('currentUser');
+    if (savedUser) applyUserSession(JSON.parse(savedUser));
+
+    async function showPage(pageId, el) {
+      document.querySelectorAll('.page-section').forEach(s => s.classList.remove('active'));
+      document.getElementById('page-' + pageId).classList.add('active');
+      document.querySelectorAll('.menu a').forEach(a => a.classList.remove('active'));
+      if (el) el.classList.add('active');
+      if (pageId === 'subjects') loadSubjects();
+      if (pageId === 'classrooms') loadClassrooms();
+      if (pageId === 'sections') loadSections();
+      if (pageId === 'reports') loadReports();
+      if (pageId === 'admin-schedule') { await loadMasterDropdowns(); renderAdminSchedules(); }
+      if (pageId === 'teacher-week') renderTeacherAgenda();
+      if (pageId === 'teacher-requests') { await loadMasterDropdowns(); renderTeacherRequests(); }
+    }
+
+    async function loadMasterDropdowns() {
+      const [sRes, cRes, secRes] = await Promise.all([fetch('/api/subjects'), fetch('/api/classrooms'), fetch('/api/sections')]);
+      subjectsData = await sRes.json(); classroomsData = await cRes.json(); sectionsData = await secRes.json();
+      const sOpts = subjectsData.map(x => `<option value="${x.subject_name}">${x.subject_code} - ${x.subject_name}</option>`).join('') || '<option value="รายวิชาทั่วไป">ยังไม่มีรายวิชา</option>';
+      const rOpts = classroomsData.map(x => `<option value="${x.room_number}">${x.room_number} (${x.building || '-'})</option>`).join('') || '<option value="-">ยังไม่มีห้องเรียน</option>';
+      const secOpts = sectionsData.map(x => `<option value="${x.section_code}">${x.section_code}</option>`).join('') || '<option value="-">ยังไม่มี Sec.</option>';
+      ['adm-sch-subject', 'req-subject'].forEach(id => document.getElementById(id).innerHTML = sOpts);
+      ['adm-sch-room', 'req-room'].forEach(id => document.getElementById(id).innerHTML = rOpts);
+      ['adm-sch-section', 'req-section'].forEach(id => document.getElementById(id).innerHTML = secOpts);
+    }
+
+    // ===== ADMIN: จัดตารางสอน =====
+    function renderAdminSchedules() {
+      const tbody = document.getElementById('admin-schedule-table');
+      if (!adminSchedules.length) { tbody.innerHTML = '<tr><td colspan="6" class="empty-row">ยังไม่มีตารางสอน</td></tr>'; return; }
+      tbody.innerHTML = adminSchedules.map((s, idx) => `
+        <tr>
+          <td>${TH_DAYS[s.dayOfWeek]}</td><td>${s.startTime}–${s.endTime}</td>
+          <td>${s.subject}</td><td>${s.section}</td><td>ห้อง ${s.room}</td>
+          <td>
+            <button class="btn-edit" onclick="editAdminSchedule(${idx})">แก้ไข</button>
+            <button class="btn-del" onclick="deleteAdminSchedule(${idx})">ลบ</button>
+          </td>
+        </tr>`).join('');
+    }
+    function editAdminSchedule(idx) {
+      const s = adminSchedules[idx];
+      document.getElementById('adm-sch-idx').value = idx;
+      document.getElementById('adm-sch-day').value = s.dayOfWeek;
+      document.getElementById('adm-sch-start').value = s.startTime;
+      document.getElementById('adm-sch-end').value = s.endTime;
+      document.getElementById('adm-sch-subject').value = s.subject;
+      document.getElementById('adm-sch-section').value = s.section;
+      document.getElementById('adm-sch-room').value = s.room;
+      document.getElementById('adm-sch-form-title').innerText = 'แก้ไขคาบสอน';
+      document.getElementById('adm-sch-submit-btn').innerText = 'บันทึกการแก้ไข';
+      document.getElementById('adm-sch-cancel-btn').style.display = 'inline-block';
+    }
+    function resetAdminScheduleForm() {
+      document.getElementById('adm-sch-idx').value = '';
+      document.getElementById('adm-sch-form-title').innerText = 'เพิ่มคาบสอนประจำสัปดาห์';
+      document.getElementById('adm-sch-submit-btn').innerText = '+ บันทึกตารางสอน';
+      document.getElementById('adm-sch-cancel-btn').style.display = 'none';
+    }
+    function saveAdminSchedule(e) {
+      e.preventDefault();
+      const idx = document.getElementById('adm-sch-idx').value;
+      const obj = {
+        dayOfWeek: Number(document.getElementById('adm-sch-day').value),
+        startTime: document.getElementById('adm-sch-start').value,
+        endTime: document.getElementById('adm-sch-end').value,
+        subject: document.getElementById('adm-sch-subject').value,
+        section: document.getElementById('adm-sch-section').value,
+        room: document.getElementById('adm-sch-room').value
+      };
+      if (idx === '') adminSchedules.push(obj);
+      else adminSchedules[Number(idx)] = obj;
+      localStorage.setItem('adminSchedules', JSON.stringify(adminSchedules));
+      resetAdminScheduleForm();
+      renderAdminSchedules();
+    }
+    function deleteAdminSchedule(idx) {
+      if (!confirm('ลบคาบสอนนี้?')) return;
+      adminSchedules.splice(idx, 1);
+      localStorage.setItem('adminSchedules', JSON.stringify(adminSchedules));
+      renderAdminSchedules();
+    }
+
+    // ===== TEACHER: ตารางสอนแนวตั้งแบบมินิมอล (Agenda) =====
+    function changeWeek(delta) {
+      currentWeekOffset = (delta === 0) ? 0 : currentWeekOffset + delta;
+      renderTeacherAgenda();
+    }
+    function renderTeacherAgenda() {
+      const today = new Date();
+      const todayStr = toISODate(today);
+      const dayOfWeek = today.getDay();
+      const diffToMonday = (dayOfWeek === 0 ? -6 : 1 - dayOfWeek) + (currentWeekOffset * 7);
+      const monday = new Date(today.getFullYear(), today.getMonth(), today.getDate() + diffToMonday);
+      const sunday = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 6);
+      document.getElementById('week-range-label').innerText = `${formatThaiShortDate(toISODate(monday))} – ${formatThaiShortDate(toISODate(sunday))}`;
+
+      let html = '';
+      for (let i = 0; i < 7; i++) {
+        const cur = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i);
+        const curISO = toISODate(cur);
+        const dow = cur.getDay();
+        const isToday = (curISO === todayStr);
+
+        let itemsHtml = '';
+        adminSchedules.filter(s => s.dayOfWeek === dow).forEach(s => {
+          const isCancelled = makeupRequests.some(r => r.origDate === curISO && r.subject === s.subject);
+          itemsHtml += `
+            <div class="agenda-chip ${isCancelled ? 'cancelled' : ''}">
+              <div class="chip-left">
+                <div class="chip-time">${s.startTime}–${s.endTime}</div>
+                <div>
+                  <div class="chip-title">${s.subject}</div>
+                  <div class="chip-meta">Sec. ${s.section} • ห้อง ${s.room}</div>
+                </div>
+              </div>
+              <span class="status-pill">${isCancelled ? 'งดสอน' : 'สอนปกติ'}</span>
+            </div>`;
+        });
+        makeupRequests.filter(r => r.newDate === curISO).forEach(r => {
+          itemsHtml += `
+            <div class="agenda-chip makeup">
+              <div class="chip-left">
+                <div class="chip-time">${r.newStart}–${r.newEnd}</div>
+                <div>
+                  <div class="chip-title">${r.subject}</div>
+                  <div class="chip-meta">Sec. ${r.section} • ห้อง ${r.room}</div>
+                </div>
+              </div>
+              <span class="status-pill">สอนชดเชย</span>
+            </div>`;
+        });
+        if (!itemsHtml) itemsHtml = '<div class="agenda-empty">ไม่มีคาบสอน</div>';
+
+        html += `
+          <div class="agenda-row ${isToday ? 'today' : ''}">
+            <div class="agenda-date">
+              <div class="a-day">${TH_DAYS[dow]}</div>
+              <div class="a-num">${formatThaiShortDate(curISO)}${isToday ? ' • วันนี้' : ''}</div>
+            </div>
+            <div class="agenda-items">${itemsHtml}</div>
+          </div>`;
+      }
+      document.getElementById('teacher-agenda-list').innerHTML = html;
+    }
+
+    // ===== TEACHER: แบบฟอร์มขอสอนชดเชย & PDF =====
+    function openRequestForm(editIdx = null) {
+      document.getElementById('request-form-card').style.display = 'block';
+      if (editIdx === null) {
+        document.getElementById('req-id').value = '';
+        document.getElementById('req-form-title').innerText = 'สร้างใบคำขอสอนชดเชย';
+        document.getElementById('req-reason').value = '';
+        document.getElementById('req-location').value = '';
+        const todayISO = toISODate(new Date());
+        document.getElementById('req-orig-date').value = todayISO;
+        document.getElementById('req-new-date').value = todayISO;
+      } else {
+        const r = makeupRequests[editIdx];
+        document.getElementById('req-id').value = editIdx;
+        document.getElementById('req-form-title').innerText = 'แก้ไขใบคำขอสอนชดเชย';
+        document.getElementById('req-teacher').value = r.teacher || 'อาจารย์ผู้สอน';
+        document.getElementById('req-major').value = r.major || 'ระบบสารสนเทศ';
+        document.getElementById('req-level').value = r.level || 'ปริญญาตรี ภาคปกติ';
+        document.getElementById('req-type').value = r.reqType || 'makeup';
+        document.getElementById('req-reason').value = r.reason;
+        document.getElementById('req-location').value = r.location || '';
+        document.getElementById('req-days').value = r.days || 1;
+        document.getElementById('req-semester').value = r.semester;
+        document.getElementById('req-subject').value = r.subject;
+        document.getElementById('req-hours').value = r.hours || 4;
+        document.getElementById('req-section').value = r.section;
+        document.getElementById('req-orig-date').value = r.origDate;
+        document.getElementById('req-orig-start').value = r.origStart;
+        document.getElementById('req-orig-end').value = r.origEnd;
+        document.getElementById('req-new-date').value = r.newDate;
+        document.getElementById('req-new-start').value = r.newStart;
+        document.getElementById('req-new-end').value = r.newEnd;
+        document.getElementById('req-room').value = r.room;
+      }
+    }
+    function closeRequestForm() { document.getElementById('request-form-card').style.display = 'none'; }
+    function saveMakeupRequest(e) {
+      e.preventDefault();
+      const idx = document.getElementById('req-id').value;
+      const obj = {
+        submittedDate: toISODate(new Date()),
+        teacher: document.getElementById('req-teacher').value,
+        major: document.getElementById('req-major').value,
+        level: document.getElementById('req-level').value,
+        reqType: document.getElementById('req-type').value,
+        reason: document.getElementById('req-reason').value,
+        location: document.getElementById('req-location').value,
+        days: document.getElementById('req-days').value,
+        semester: document.getElementById('req-semester').value,
+        subject: document.getElementById('req-subject').value,
+        hours: document.getElementById('req-hours').value,
+        section: document.getElementById('req-section').value,
+        origDate: document.getElementById('req-orig-date').value,
+        origStart: document.getElementById('req-orig-start').value,
+        origEnd: document.getElementById('req-orig-end').value,
+        newDate: document.getElementById('req-new-date').value,
+        newStart: document.getElementById('req-new-start').value,
+        newEnd: document.getElementById('req-new-end').value,
+        room: document.getElementById('req-room').value
+      };
+      if (idx === '') makeupRequests.unshift(obj);
+      else makeupRequests[Number(idx)] = obj;
+      localStorage.setItem('makeupRequests', JSON.stringify(makeupRequests));
+      closeRequestForm();
+      renderTeacherRequests();
+    }
+    function renderTeacherRequests() {
+      const tbody = document.getElementById('teacher-requests-table');
+      if (!makeupRequests.length) { tbody.innerHTML = '<tr><td colspan="4" class="empty-row">ยังไม่มีใบคำขอ</td></tr>'; return; }
+      tbody.innerHTML = makeupRequests.map((r, i) => `
+        <tr>
+          <td>${formatThaiShortDate(r.submittedDate)}</td>
+          <td><strong>${r.reason}</strong><br><small style="color:#64748B;">ภาคเรียน ${r.semester}</small></td>
+          <td><strong>${r.subject}</strong><br><small style="color:#64748B;">${formatThaiShortDate(r.origDate)} → ${formatThaiShortDate(r.newDate)} ${r.newStart}–${r.newEnd} ห้อง ${r.room}</small></td>
+          <td>
+            <button class="btn-pdf" onclick="downloadRequestPDF(${i})">PDF</button>
+            <button class="btn-edit" onclick="openRequestForm(${i})">แก้ไข</button>
+            <button class="btn-del" onclick="deleteRequest(${i})">ลบ</button>
+          </td>
+        </tr>`).join('');
+    }
+    function deleteRequest(i) {
+      if (!confirm('ลบใบคำขอนี้?')) return;
+      makeupRequests.splice(i, 1);
+      localStorage.setItem('makeupRequests', JSON.stringify(makeupRequests));
+      renderTeacherRequests();
+    }
+    function downloadRequestPDF(i) {
+      const r = makeupRequests[i];
+      const subD = new Date((r.submittedDate || toISODate(new Date())) + 'T00:00:00');
+      const origD = new Date(r.origDate + 'T00:00:00');
+      document.getElementById('pdf-sub-d').innerText = subD.getDate();
+      document.getElementById('pdf-sub-m').innerText = TH_MONTHS_FULL[subD.getMonth()];
+      document.getElementById('pdf-sub-y').innerText = subD.getFullYear() + 543;
+      document.getElementById('pdf-teacher').innerText = r.teacher || 'อาจารย์ผู้สอน';
+      document.getElementById('pdf-sign-teacher').innerText = r.teacher || 'อาจารย์ผู้สอน';
+      document.getElementById('pdf-major').innerText = r.major || 'ระบบสารสนเทศ';
+      const levels = ['ปวช.', 'ปวส.', 'ปริญญาตรี ภาคปกติ', 'ปริญญาตรี ภาคสมทบ'];
+      levels.forEach((lv, idx) => {
+        const mark = (r.level === lv) ? '☑' : '☐';
+        document.getElementById(`chk-lv-${idx+1}`).innerText = mark;
+        document.getElementById(`chk-lv2-${idx+1}`).innerText = mark;
+      });
+      document.getElementById('chk-ty-sub').innerText = (r.reqType === 'sub') ? '☑' : '☐';
+      document.getElementById('chk-ty-makeup').innerText = (r.reqType === 'makeup' || !r.reqType) ? '☑' : '☐';
+      document.getElementById('chk-ty-cancel').innerText = (r.reqType === 'cancel') ? '☑' : '☐';
+      document.getElementById('pdf-sub-reason').innerText = (r.reqType === 'sub') ? r.reason : ' ';
+      document.getElementById('pdf-sub-days').innerText = (r.reqType === 'sub') ? (r.days || 1) : ' ';
+      document.getElementById('pdf-reason').innerText = (r.reqType !== 'sub' && r.reqType !== 'cancel') ? r.reason : ' ';
+      document.getElementById('pdf-location').innerText = r.location || ' ';
+      document.getElementById('pdf-days').innerText = r.days || 1;
+      document.getElementById('pdf-cancel-reason').innerText = (r.reqType === 'cancel') ? r.reason : ' ';
+      document.getElementById('pdf-orig-dow').innerText = TH_DAYS[origD.getDay()];
+      document.getElementById('pdf-orig-d').innerText = origD.getDate();
+      document.getElementById('pdf-orig-m').innerText = TH_MONTHS_FULL[origD.getMonth()];
+      document.getElementById('pdf-orig-y').innerText = origD.getFullYear() + 543;
+      document.getElementById('pdf-sec').innerText = r.section;
+      document.getElementById('pdf-orig-room').innerText = r.room;
+      document.getElementById('pdf-orig-time').innerText = `${r.origStart}-${r.origEnd}`;
+      document.getElementById('pdf-orig-hr').innerText = r.hours || 4;
+      document.getElementById('pdf-subject').innerText = r.subject;
+      document.getElementById('pdf-new-date').innerText = formatThaiShortDate(r.newDate);
+      document.getElementById('pdf-new-time').innerText = `${r.newStart}-${r.newEnd}`;
+      document.getElementById('pdf-new-hr').innerText = r.hours || 4;
+      document.getElementById('pdf-new-room').innerText = r.room;
+      html2pdf().set({
+        margin: 0, filename: `makeup-${i + 1}.pdf`,
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { scale: 2, useCORS: true },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+      }).from(document.getElementById('official-pdf-doc')).save();
+    }
+
+    function loadReports() {
+      const tbody = document.getElementById('reports-table');
+      if (!makeupRequests.length) { tbody.innerHTML = '<tr><td colspan="4" class="empty-row">ยังไม่มีรายการขอสอนชดเชย</td></tr>'; return; }
+      tbody.innerHTML = makeupRequests.map(r => `
+        <tr><td>${formatThaiShortDate(r.submittedDate)}</td><td>${r.semester}</td><td>${r.reason}</td>
+        <td>${r.subject} (${formatThaiShortDate(r.origDate)} → ${formatThaiShortDate(r.newDate)} ห้อง ${r.room})</td></tr>`).join('');
+    }
+
+    // ===== ADMIN CRUD: รายวิชา / ห้องเรียน / Sec. =====
+    async function loadSubjects() {
+      const res = await fetch('/api/subjects'); subjectsData = await res.json();
+      const tbody = document.getElementById('subjects-table');
+      tbody.innerHTML = subjectsData.length ? subjectsData.map(x => `<tr><td>${x.subject_code}</td><td>${x.subject_name}</td><td>${x.default_hours} ชม.</td>
+        <td><button class="btn-edit" onclick="editSubject('${x.id}')">แก้ไข</button><button class="btn-del" onclick="deleteItem('subjects','${x.id}',loadSubjects)">ลบ</button></td></tr>`).join('') : '<tr><td colspan="4" class="empty-row">ยังไม่มีข้อมูล</td></tr>';
+    }
+    function editSubject(id) {
+      const x = subjectsData.find(i => String(i.id) === String(id)); if (!x) return;
+      document.getElementById('sub-id').value = x.id; document.getElementById('sub-code').value = x.subject_code;
+      document.getElementById('sub-name').value = x.subject_name; document.getElementById('sub-hours').value = x.default_hours;
+      document.getElementById('sub-form-title').innerText = 'แก้ไขรายวิชา'; document.getElementById('sub-submit-btn').innerText = 'บันทึกการแก้ไข';
+      document.getElementById('sub-cancel-btn').style.display = 'inline-block';
+    }
+    function resetSubjectForm() {
+      document.getElementById('sub-id').value = ''; document.getElementById('sub-code').value = ''; document.getElementById('sub-name').value = '';
+      document.getElementById('sub-hours').value = 4; document.getElementById('sub-form-title').innerText = 'เพิ่มรายวิชาใหม่';
+      document.getElementById('sub-submit-btn').innerText = '+ บันทึกรายวิชา'; document.getElementById('sub-cancel-btn').style.display = 'none';
+    }
+    async function saveSubject(e) {
+      e.preventDefault(); const id = document.getElementById('sub-id').value;
+      const body = { subject_code: document.getElementById('sub-code').value, subject_name: document.getElementById('sub-name').value, default_hours: document.getElementById('sub-hours').value };
+      await fetch(id ? `/api/subjects/${id}` : '/api/subjects', { method: id ? 'PUT' : 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body) });
+      resetSubjectForm(); loadSubjects();
+    }
+
+    async function loadClassrooms() {
+      const res = await fetch('/api/classrooms'); classroomsData = await res.json();
+      const tbody = document.getElementById('classrooms-table');
+      tbody.innerHTML = classroomsData.length ? classroomsData.map(x => `<tr><td>${x.room_number}</td><td>${x.building||'-'}</td><td>${x.capacity} คน</td>
+        <td><button class="btn-edit" onclick="editClassroom('${x.id}')">แก้ไข</button><button class="btn-del" onclick="deleteItem('classrooms','${x.id}',loadClassrooms)">ลบ</button></td></tr>`).join('') : '<tr><td colspan="4" class="empty-row">ยังไม่มีข้อมูล</td></tr>';
+    }
+    function editClassroom(id) {
+      const x = classroomsData.find(i => String(i.id) === String(id)); if (!x) return;
+      document.getElementById('room-id').value = x.id; document.getElementById('room-number').value = x.room_number;
+      document.getElementById('room-building').value = x.building||''; document.getElementById('room-capacity').value = x.capacity;
+      document.getElementById('room-form-title').innerText = 'แก้ไขห้องเรียน'; document.getElementById('room-submit-btn').innerText = 'บันทึกการแก้ไข';
+      document.getElementById('room-cancel-btn').style.display = 'inline-block';
+    }
+    function resetClassroomForm() {
+      document.getElementById('room-id').value = ''; document.getElementById('room-number').value = ''; document.getElementById('room-building').value = '';
+      document.getElementById('room-capacity').value = 40; document.getElementById('room-form-title').innerText = 'เพิ่มห้องเรียนใหม่';
+      document.getElementById('room-submit-btn').innerText = '+ บันทึกห้องเรียน'; document.getElementById('room-cancel-btn').style.display = 'none';
+    }
+    async function saveClassroom(e) {
+      e.preventDefault(); const id = document.getElementById('room-id').value;
+      const body = { room_number: document.getElementById('room-number').value, building: document.getElementById('room-building').value, capacity: document.getElementById('room-capacity').value };
+      await fetch(id ? `/api/classrooms/${id}` : '/api/classrooms', { method: id ? 'PUT' : 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body) });
+      resetClassroomForm(); loadClassrooms();
+    }
+
+    async function loadSections() {
+      const res = await fetch('/api/sections'); sectionsData = await res.json();
+      const tbody = document.getElementById('sections-table');
+      tbody.innerHTML = sectionsData.length ? sectionsData.map(x => `<tr><td>${x.section_code}</td><td>${x.education_level}</td>
+        <td><button class="btn-edit" onclick="editSection('${x.id}')">แก้ไข</button><button class="btn-del" onclick="deleteItem('sections','${x.id}',loadSections)">ลบ</button></td></tr>`).join('') : '<tr><td colspan="3" class="empty-row">ยังไม่มีข้อมูล</td></tr>';
+    }
+    function editSection(id) {
+      const x = sectionsData.find(i => String(i.id) === String(id)); if (!x) return;
+      document.getElementById('sec-id').value = x.id; document.getElementById('sec-code').value = x.section_code;
+      document.getElementById('sec-level').value = x.education_level; document.getElementById('sec-form-title').innerText = 'แก้ไขกลุ่มเรียน (Sec.)';
+      document.getElementById('sec-submit-btn').innerText = 'บันทึกการแก้ไข'; document.getElementById('sec-cancel-btn').style.display = 'inline-block';
+    }
+    function resetSectionForm() {
+      document.getElementById('sec-id').value = ''; document.getElementById('sec-code').value = ''; document.getElementById('sec-level').value = 'ปริญญาตรี ภาคปกติ';
+      document.getElementById('sec-form-title').innerText = 'เพิ่มกลุ่มเรียน (Sec.) ใหม่'; document.getElementById('sec-submit-btn').innerText = '+ บันทึกกลุ่มเรียน';
+      document.getElementById('sec-cancel-btn').style.display = 'none';
+    }
+    async function saveSection(e) {
+      e.preventDefault(); const id = document.getElementById('sec-id').value;
+      const body = { section_code: document.getElementById('sec-code').value, education_level: document.getElementById('sec-level').value };
+      await fetch(id ? `/api/sections/${id}` : '/api/sections', { method: id ? 'PUT' : 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body) });
+      resetSectionForm(); loadSections();
+    }
+
+    async function deleteItem(type, id, reloadFn) {
+      if (!confirm('ยืนยันการลบข้อมูลนี้?')) return;
+      await fetch(`/api/${type}/${id}`, { method: 'DELETE' });
+      reloadFn();
+    }
+  </script>
+</body>
+</html>
