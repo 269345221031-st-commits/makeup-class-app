@@ -10,8 +10,12 @@ app.use(cors());
 app.use(express.json());
 app.use(express.static('public'));
 
-const supabaseUrl = (process.env.SUPABASE_URL || '').trim();
-const supabaseKey = (process.env.SUPABASE_KEY || '').trim();
+// ทำความสะอาดค่า URL และ KEY อัตโนมัติ (ตัดเครื่องหมาย [ ] หรือช่องว่างที่อาจติดมา)
+const cleanEnv = (val) => (val || '').trim().replace(/^\[|\]$/g, '').replace(/\].*$/, '');
+
+const supabaseUrl = cleanEnv(process.env.SUPABASE_URL) || 'https://gyzqlitizpvqrlnsccca.supabase.co';
+const supabaseKey = cleanEnv(process.env.SUPABASE_KEY);
+
 let supabase = null;
 try {
   if (supabaseUrl.startsWith('http') && supabaseKey) {
@@ -37,17 +41,6 @@ app.post('/api/login', (req, res) => {
     username: user.username,
     role: user.role,
     fullName: user.fullName
-  });
-});
-
-// ================= API: เช็กค่า Environment Variables ชั่วคราว =================
-app.get('/api/debug-env', (req, res) => {
-  res.json({
-    hasUrl: !!process.env.SUPABASE_URL,
-    urlStart: (process.env.SUPABASE_URL || '').slice(0, 15),
-    hasKey: !!process.env.SUPABASE_KEY,
-    keyStart: (process.env.SUPABASE_KEY || '').slice(0, 15),
-    supabaseOk: !!supabase
   });
 });
 
