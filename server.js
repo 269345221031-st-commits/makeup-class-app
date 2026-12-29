@@ -12,9 +12,14 @@ app.use(express.static('public'));
 
 const supabaseUrl = (process.env.SUPABASE_URL || '').trim();
 const supabaseKey = (process.env.SUPABASE_KEY || '').trim();
-const supabase = supabaseUrl && supabaseKey
-  ? createClient(supabaseUrl, supabaseKey)
-  : null;
+let supabase = null;
+try {
+  if (supabaseUrl.startsWith('http') && supabaseKey) {
+    supabase = createClient(supabaseUrl, supabaseKey);
+  }
+} catch (err) {
+  console.error('Supabase init error:', err.message);
+}
 
 // ================= API: ระบบเข้าสู่ระบบ (Login) =================
 const USERS = [
