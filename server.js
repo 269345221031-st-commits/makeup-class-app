@@ -1,4 +1,6 @@
-require('dotenv').config();
+if (process.env.NODE_ENV !== 'production') {
+  require('dotenv').config();
+}
 const express = require('express');
 const cors = require('cors');
 const { createClient } = require('@supabase/supabase-js');
@@ -8,10 +10,11 @@ app.use(cors());
 app.use(express.json());
 app.use(express.static('public'));
 
-const supabase = createClient(
-  process.env.SUPABASE_URL,
-  process.env.SUPABASE_KEY
-);
+const supabaseUrl = (process.env.SUPABASE_URL || '').trim();
+const supabaseKey = (process.env.SUPABASE_KEY || '').trim();
+const supabase = supabaseUrl && supabaseKey
+  ? createClient(supabaseUrl, supabaseKey)
+  : null;
 
 // ================= API: ระบบเข้าสู่ระบบ (Login) =================
 const USERS = [
@@ -34,12 +37,14 @@ app.post('/api/login', (req, res) => {
 
 // ================= API: จัดการรายวิชา (Subjects) =================
 app.get('/api/subjects', async (req, res) => {
+  if (!supabase) return res.status(500).json({ error: 'Supabase is not configured' });
   const { data, error } = await supabase.from('subjects').select('*').order('created_at', { ascending: false });
   if (error) return res.status(500).json({ error: error.message });
   res.json(data);
 });
 
 app.post('/api/subjects', async (req, res) => {
+  if (!supabase) return res.status(500).json({ error: 'Supabase is not configured' });
   const { subject_code, subject_name, default_hours } = req.body;
   const { data, error } = await supabase
     .from('subjects')
@@ -50,6 +55,7 @@ app.post('/api/subjects', async (req, res) => {
 });
 
 app.put('/api/subjects/:id', async (req, res) => {
+  if (!supabase) return res.status(500).json({ error: 'Supabase is not configured' });
   const { subject_code, subject_name, default_hours } = req.body;
   const { data, error } = await supabase
     .from('subjects')
@@ -61,6 +67,7 @@ app.put('/api/subjects/:id', async (req, res) => {
 });
 
 app.delete('/api/subjects/:id', async (req, res) => {
+  if (!supabase) return res.status(500).json({ error: 'Supabase is not configured' });
   const { error } = await supabase.from('subjects').delete().eq('id', req.params.id);
   if (error) return res.status(500).json({ error: error.message });
   res.json({ success: true });
@@ -68,12 +75,14 @@ app.delete('/api/subjects/:id', async (req, res) => {
 
 // ================= API: จัดการห้องเรียน (Classrooms) =================
 app.get('/api/classrooms', async (req, res) => {
+  if (!supabase) return res.status(500).json({ error: 'Supabase is not configured' });
   const { data, error } = await supabase.from('classrooms').select('*').order('created_at', { ascending: false });
   if (error) return res.status(500).json({ error: error.message });
   res.json(data);
 });
 
 app.post('/api/classrooms', async (req, res) => {
+  if (!supabase) return res.status(500).json({ error: 'Supabase is not configured' });
   const { room_number, building, capacity } = req.body;
   const { data, error } = await supabase
     .from('classrooms')
@@ -84,6 +93,7 @@ app.post('/api/classrooms', async (req, res) => {
 });
 
 app.put('/api/classrooms/:id', async (req, res) => {
+  if (!supabase) return res.status(500).json({ error: 'Supabase is not configured' });
   const { room_number, building, capacity } = req.body;
   const { data, error } = await supabase
     .from('classrooms')
@@ -95,6 +105,7 @@ app.put('/api/classrooms/:id', async (req, res) => {
 });
 
 app.delete('/api/classrooms/:id', async (req, res) => {
+  if (!supabase) return res.status(500).json({ error: 'Supabase is not configured' });
   const { error } = await supabase.from('classrooms').delete().eq('id', req.params.id);
   if (error) return res.status(500).json({ error: error.message });
   res.json({ success: true });
@@ -102,12 +113,14 @@ app.delete('/api/classrooms/:id', async (req, res) => {
 
 // ================= API: จัดการห้องนักศึกษา Sec. (Sections) =================
 app.get('/api/sections', async (req, res) => {
+  if (!supabase) return res.status(500).json({ error: 'Supabase is not configured' });
   const { data, error } = await supabase.from('sections').select('*').order('created_at', { ascending: false });
   if (error) return res.status(500).json({ error: error.message });
   res.json(data);
 });
 
 app.post('/api/sections', async (req, res) => {
+  if (!supabase) return res.status(500).json({ error: 'Supabase is not configured' });
   const { section_code, education_level } = req.body;
   const { data, error } = await supabase
     .from('sections')
@@ -118,6 +131,7 @@ app.post('/api/sections', async (req, res) => {
 });
 
 app.put('/api/sections/:id', async (req, res) => {
+  if (!supabase) return res.status(500).json({ error: 'Supabase is not configured' });
   const { section_code, education_level } = req.body;
   const { data, error } = await supabase
     .from('sections')
@@ -129,6 +143,7 @@ app.put('/api/sections/:id', async (req, res) => {
 });
 
 app.delete('/api/sections/:id', async (req, res) => {
+  if (!supabase) return res.status(500).json({ error: 'Supabase is not configured' });
   const { error } = await supabase.from('sections').delete().eq('id', req.params.id);
   if (error) return res.status(500).json({ error: error.message });
   res.json({ success: true });
@@ -136,18 +151,21 @@ app.delete('/api/sections/:id', async (req, res) => {
 
 // ================= API: ตารางสอนประจำสัปดาห์ (Schedules) =================
 app.get('/api/schedules', async (req, res) => {
+  if (!supabase) return res.status(500).json({ error: 'Supabase is not configured' });
   const { data, error } = await supabase.from('schedules').select('*').order('created_at', { ascending: false });
   if (error) return res.status(500).json({ error: error.message });
   res.json(data);
 });
 
 app.post('/api/schedules', async (req, res) => {
+  if (!supabase) return res.status(500).json({ error: 'Supabase is not configured' });
   const { data, error } = await supabase.from('schedules').insert([req.body]).select();
   if (error) return res.status(500).json({ error: error.message });
   res.json(data[0]);
 });
 
 app.delete('/api/schedules/:id', async (req, res) => {
+  if (!supabase) return res.status(500).json({ error: 'Supabase is not configured' });
   const { error } = await supabase.from('schedules').delete().eq('id', req.params.id);
   if (error) return res.status(500).json({ error: error.message });
   res.json({ success: true });
@@ -155,18 +173,24 @@ app.delete('/api/schedules/:id', async (req, res) => {
 
 // ================= API: แบบฟอร์มขอสอนชดเชย (Makeup Requests) =================
 app.get('/api/makeup-requests', async (req, res) => {
+  if (!supabase) return res.status(500).json({ error: 'Supabase is not configured' });
   const { data, error } = await supabase.from('makeup_requests').select('*').order('created_at', { ascending: false });
   if (error) return res.status(500).json({ error: error.message });
   res.json(data);
 });
 
 app.post('/api/makeup-requests', async (req, res) => {
+  if (!supabase) return res.status(500).json({ error: 'Supabase is not configured' });
   const { data, error } = await supabase.from('makeup_requests').insert([req.body]).select();
   if (error) return res.status(500).json({ error: error.message });
   res.json(data[0]);
 });
 
 const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => {
-  console.log(`Server is running at http://localhost:${PORT}`);
-});
+if (process.env.NODE_ENV !== 'production') {
+  app.listen(PORT, () => {
+    console.log(`Server is running at http://localhost:${PORT}`);
+  });
+}
+
+module.exports = app;
