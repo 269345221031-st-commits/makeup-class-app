@@ -40,6 +40,17 @@ app.post('/api/login', (req, res) => {
   });
 });
 
+// ================= API: เช็กค่า Environment Variables ชั่วคราว =================
+app.get('/api/debug-env', (req, res) => {
+  res.json({
+    hasUrl: !!process.env.SUPABASE_URL,
+    urlStart: (process.env.SUPABASE_URL || '').slice(0, 15),
+    hasKey: !!process.env.SUPABASE_KEY,
+    keyStart: (process.env.SUPABASE_KEY || '').slice(0, 15),
+    supabaseOk: !!supabase
+  });
+});
+
 // ================= API: จัดการรายวิชา (Subjects) =================
 app.get('/api/subjects', async (req, res) => {
   if (!supabase) return res.status(500).json({ error: 'Supabase is not configured' });
